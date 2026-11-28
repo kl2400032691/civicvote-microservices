@@ -18,7 +18,17 @@ import java.util.List;
 public class ElectionClient {
 
     private final LoadBalancerClient loadBalancerClient;
-    private final RestClient restClient = RestClient.create();
+    private final RestClient restClient = RestClient.builder()
+            .requestFactory(timeouts())
+            .build();
+
+    private static org.springframework.http.client.ClientHttpRequestFactory timeouts() {
+        org.springframework.http.client.SimpleClientHttpRequestFactory factory =
+                new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(java.time.Duration.ofSeconds(2));
+        factory.setReadTimeout(java.time.Duration.ofSeconds(3));
+        return factory;
+    }
 
     // mirrors what Election Service returns
     public record ElectionInfo(Long id, String title, String description, String status) {}

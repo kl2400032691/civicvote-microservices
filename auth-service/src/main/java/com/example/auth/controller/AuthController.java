@@ -7,6 +7,9 @@ import com.example.auth.repository.UserRepository;
 import com.example.auth.service.JwtService;
 import com.example.auth.service.UserDetailsServiceImpl;
 import lombok.RequiredArgsConstructor;
+
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -29,7 +32,7 @@ public class AuthController {
     private final JwtService jwtService;
 
     @PostMapping("/register")
-    public ResponseEntity<String> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<Map<String, String>> register(@RequestBody RegisterRequest request) {
         if (request.username() == null || request.username().isBlank()
                 || request.password() == null || request.password().length() < 6) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -44,7 +47,8 @@ public class AuthController {
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setRole(Role.VOTER);   // public sign-up is always a VOTER, nobody can self-register as ADMIN
         userRepository.save(user);
-        return ResponseEntity.ok("User registered successfully");
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", "User registered successfully"));
+
     }
 
     @PostMapping("/login")
