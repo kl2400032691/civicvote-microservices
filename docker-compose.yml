@@ -1,0 +1,105 @@
+x-common-env: &common-env
+  JWT_SECRET: ${JWT_SECRET}
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+  JAVA_TOOL_OPTIONS: "-Xmx384m"
+  SPRING_DATASOURCE_USERNAME: postgres
+  SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+
+x-eureka-args: &eureka-args
+  - "--eureka.client.service-url.defaultZone=http://eureka-server:8761/eureka/"
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  eureka-server:
+    build: ./eureka-server
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx256m"
+    ports:
+      - "8761:8761"
+    restart: on-failure
+
+  auth-service:
+    build: ./auth-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    command: *eureka-args
+    environment:
+      <<: *common-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/civicvote_auth
+      APP_ADMIN_USERNAME: admin1
+      APP_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    restart: on-failure
+
+  election-service:
+    build: ./election-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    command: *eureka-args
+    environment:
+      <<: *common-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/civicvote_election
+    restart: on-failure
+
+  result-service:
+    build: ./result-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    command: *eureka-args
+    environment:
+      <<: *common-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/civicvote_result
+    restart: on-failure
+
+  voting-service:
+    build: ./voting-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    command: *eureka-args
+    environment:
+      <<: *common-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/civicvote_voting
+      VOTING_HASH_SECRET: ${VOTING_HASH_SECRET}
+    restart: on-failure
+
+  api-gateway:
+    build: ./api-gateway
+    depends_on:
+      eureka-server:
+        condition: service_started
+    command: *eureka-args
+    environment:
+      <<: *common-env
+    ports:
+      - "8080:8080"
+    restart: on-failure
+
+volumes:
+  pgdata:
