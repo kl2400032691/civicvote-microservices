@@ -1,0 +1,10 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# terraform.tfvars is listed in .gitignore, so it is never pushed to GitHub.
+
+admin_cidr     = "203.0.113.25/32"   # your public IP + /32  (find it at https://checkip.amazonaws.com)
+admin_password = "ChangeMe123Admin"  # letters and numbers only
+
+# Optional:
+# aws_region    = "ap-south-1"
+# instance_type = "t3.medium"
+# key_name      = "my-existing-key-pair"
